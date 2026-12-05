@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>板橋天氣 & 番茄鐘工作台</title>
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+      --card-bg: rgba(30, 41, 59, 0.78);
+      --card-border: rgba(148, 163, 184, 0.18);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-focus: #f43f5e;
+      --accent-break: #10b981;
+      --accent-blue: #38bdf8;
+      --shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 24px 16px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 980px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 24px;
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+    }
+
+    .full-width {
+      grid-column: 1 / -1;
+    }
+
+    .section-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Date & Time */
+    .datetime-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .date-text {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .sub-tz {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .time-text {
+      font-size: 3rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Weather */
+    .weather-current {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .weather-main {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .weather-icon-lg {
+      font-size: 3rem;
+      line-height: 1;
+    }
+
+    .weather-temp-lg {
+      font-size: 2.3rem;
+      font-weight: 700;
+    }
+
+    .weather-desc {
+      font-size: 1rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .weather-meta {
+      text-align: right;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    .forecast-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .forecast-item {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 14px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+
+    .forecast-time {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .forecast-icon {
+      font-size: 1.7rem;
+      margin-bottom: 4px;
+    }
+
+    .forecast-temp {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .forecast-rain {
+      font-size: 0.8rem;
+      color: var(--accent-blue);
+      margin-top: 4px;
+    }
+
+    .btn-icon {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent-blue);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-icon:hover {
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    /* Pomodoro */
+    .pomo-modes {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .mode-btn {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: rgba(15, 23, 42, 0.45);
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .mode-btn.active-focus {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: var(--accent-focus);
+      color: #fda4af;
+    }
+
+    .mode-btn.active-break {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--accent-break);
+      color: #6ee7b7;
+    }
+
+    .timer-ring-wrap {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      margin: 6px auto 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .timer-svg {
+      position: absolute;
+      inset: 0;
+      transform: rotate(-90deg);
+    }
+
+    .timer-bg-circle {
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.15);
+      stroke-width: 10;
+    }
+
+    .timer-progress-circle {
+      fill: none;
+      stroke: var(--accent-focus);
+      stroke-width: 10;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.35s linear, stroke 0.3s;
+    }
+
+    .timer-display {
+      font-size: 2.7rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      z-index: 1;
+    }
+
+    .pomo-settings {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .setting-box {
+      background: rgba(15, 23, 42, 0.45);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+
+    .setting-box input {
+      width: 62px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 8px;
+      color: var(--text-main);
+      padding: 4px 8px;
+      text-align: center;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .pomo-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 96px;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent-focus);
+      color: #fff;
+    }
+
+    .btn-primary.break-mode {
+      background: var(--accent-break);
+    }
+
+    .btn-secondary {
+      background: rgba(148, 163, 184, 0.2);
+      color: var(--text-main);
+    }
+
+    .btn-stop-music {
+      background: #f59e0b;
+      color: #0f172a;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-stop-music:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .music-bar {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.45);
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+
+    .music-status.playing {
+      color: #fbbf24;
+      font-weight: 600;
+    }
+
+    .error-msg {
+      color: #fca5a5;
+      font-size: 0.9rem;
+      padding: 12px;
+      background: rgba(239, 68, 68, 0.12);
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    @media (max-width: 760px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+      .time-text {
+        font-size: 2.3rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <!-- 1. 今天的日期時間 -->
+    <section class="card full-width datetime-card">
+      <div>
+        <div class="section-title" style="margin-bottom: 6px;">📅 今天的日期與時間</div>
+        <div id="currentDate" class="date-text">載入中...</div>
+        <div class="sub-tz">台灣時間 (Asia/Taipei)</div>
+      </div>
+      <div id="currentTime" class="time-text">--:--:--</div>
+    </section>
+
+    <!-- 2. 新北市板橋區 目前及未來三小時天氣預測 -->
+    <section class="card">
+      <div class="section-title">
+        <span>🌤️ 新北市板橋區 天氣預測</span>
+        <button id="refreshWeatherBtn" class="btn-icon" type="button">重新整理</button>
+      </div>
+      <div id="weatherContent">
+        <div style="color: var(--text-muted); padding: 24px 0; text-align: center;">
+          正在取得板橋區即時天氣資料...
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 番茄鐘（時間可調，音樂可以停止） -->
+    <section class="card">
+      <div class="section-title">
+        <span>🍅 番茄鐘</span>
+        <span id="pomoStatusText" style="color: #cbd5e1;">準備就緒</span>
+      </div>
+
+      <div class="pomo-modes">
+        <button id="focusModeBtn" class="mode-btn active-focus" type="button">專注時間</button>
+        <button id="breakModeBtn" class="mode-btn" type="button">休息時間</button>
+      </div>
+
+      <div class="timer-ring-wrap">
+        <svg class="timer-svg" width="200" height="200" viewBox="0 0 200 200">
+          <circle class="timer-bg-circle" cx="100" cy="100" r="88" />
+          <circle id="timerProgress" class="timer-progress-circle" cx="100" cy="100" r="88" />
+        </svg>
+        <div id="timerDisplay" class="timer-display">25:00</div>
+      </div>
+
+      <div class="pomo-settings">
+        <label class="setting-box">
+          <span>專注 (分)</span>
+          <input id="focusMinutesInput" type="number" min="1" max="120" value="25" />
+        </label>
+        <label class="setting-box">
+          <span>休息 (分)</span>
+          <input id="breakMinutesInput" type="number" min="1" max="60" value="5" />
+        </label>
+      </div>
+
+      <div class="pomo-controls">
+        <button id="startPauseBtn" class="btn btn-primary" type="button">開始</button>
+        <button id="resetBtn" class="btn btn-secondary" type="button">重置</button>
+        <button id="stopMusicBtn" class="btn btn-stop-music" type="button" disabled>🔇 停止音樂</button>
+      </div>
+
+      <div class="music-bar">
+        <span id="musicStatus" class="music-status">提示音樂：待機中</span>
+        <button id="testMusicBtn" class="btn-icon" type="button">試聽音樂</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================
+    // 1. 今天的日期時間
+    // =========================================================
+    const dateEl = document.getElementById("currentDate");
+    const timeEl = document.getElementById("currentTime");
+
+    function updateClock() {
+      const now = new Date();
+      const dateStr = new Intl.DateTimeFormat("zh-TW", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        weekday: "long"
+      }).format(now);
+
+      const timeStr = new Intl.DateTimeFormat("zh-TW", {
+        timeZone: "Asia/Taipei",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      }).format(now);
+
+      dateEl.textContent = dateStr;
+      timeEl.textContent = timeStr;
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // =========================================================
+    // 2. 新北市板橋區 目前及未來三小時天氣預測 (Open-Meteo API)
+    // =========================================================
+    const weatherContentEl = document.getElementById("weatherContent");
+    const refreshWeatherBtn = document.getElementById("refreshWeatherBtn");
+
+    const WMO_MAP = {
+      0: { icon: "☀️", text: "晴朗" },
+      1: { icon: "🌤️", text: "大致晴朗" },
+      2: { icon: "⛅", text: "多雲時晴" },
+      3: { icon: "☁️", text: "陰天" },
+      45: { icon: "🌫️", text: "有霧" },
+      48: { icon: "🌫️", text: "濃霧" },
+      51: { icon: "🌦️", text: "毛毛雨" },
+      53: { icon: "🌦️", text: "小雨" },
+      55: { icon: "🌧️", text: "綿密細雨" },
+      61: { icon: "🌦️", text: "小雨" },
+      63: { icon: "🌧️", text: "中雨" },
+      65: { icon: "🌧️", text: "大雨" },
+      80: { icon: "🌦️", text: "短暫陣雨" },
+      81: { icon: "🌧️", text: "陣雨" },
+      82: { icon: "⛈️", text: "強陣雨" },
+      95: { icon: "⛈️", text: "雷雨" },
+      96: { icon: "⛈️", text: "雷雨伴隨冰雹" },
+      99: { icon: "⛈️", text: "強雷雨" }
+    };
+
+    function getWeatherInfo(code) {
+      return WMO_MAP[code] || { icon: "🌡️", text: "多雲" };
+    }
+
+    function getTaipeiHourKey(date) {
+      const parts = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        hour12: false
+      }).formatToParts(date);
+      const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+      return `${map.year}-${map.month}-${map.day}T${map.hour}:00`;
+    }
+
+    async function fetchBanqiaoWeather() {
+      weatherContentEl.innerHTML = `<div style="color: var(--text-muted); padding: 24px 0; text-align: center;">更新板橋區天氣中...</div>`;
+      // 新北市板橋區座標：25.0119, 121.4658
+      const url = "https://api.open-meteo.com/v1/forecast?latitude=25.0119&longitude=121.4658&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code&timezone=Asia%2FTaipei&forecast_days=2";
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        const cur = data.current;
+        const curInfo = getWeatherInfo(cur.weather_code);
+
+        const currentHourKey = getTaipeiHourKey(new Date());
+        const hourlyTimes = data.hourly.time;
+        let startIdx = hourlyTimes.findIndex(t => t >= currentHourKey);
+        if (startIdx === -1) startIdx = 0;
+
+        // 未來三小時 (+1h, +2h, +3h)
+        const nextThreeHtml = [1, 2, 3].map(offset => {
+          const idx = startIdx + offset;
+          if (idx >= hourlyTimes.length) return "";
+          const timeLabel = hourlyTimes[idx].slice(11, 16);
+          const temp = Math.round(data.hourly.temperature_2m[idx]);
+          const pop = data.hourly.precipitation_probability[idx] ?? 0;
+          const info = getWeatherInfo(data.hourly.weather_code[idx]);
+
+          return `
+            <div class="forecast-item">
+              <div class="forecast-time">${timeLabel}</div>
+              <div class="forecast-icon" title="${info.text}">${info.icon}</div>
+              <div class="forecast-temp">${temp}°C</div>
+              <div class="forecast-rain">💧 ${pop}%</div>
+            </div>
+          `;
+        }).join("");
+
+        weatherContentEl.innerHTML = `
+          <div class="weather-current">
+            <div class="weather-main">
+              <div class="weather-icon-lg">${curInfo.icon}</div>
+              <div>
+                <div class="weather-temp-lg">${Math.round(cur.temperature_2m)}°C</div>
+                <div class="weather-desc">${curInfo.text}</div>
+              </div>
+            </div>
+            <div class="weather-meta">
+              <div>體感溫度：${Math.round(cur.apparent_temperature)}°C</div>
+              <div>相對濕度：${cur.relative_humidity_2m}%</div>
+              <div>風速：${cur.wind_speed_10m} km/h</div>
+            </div>
+          </div>
+          <div class="section-title" style="margin-bottom: 10px;">未來三小時預報</div>
+          <div class="forecast-grid">${nextThreeHtml}</div>
+        `;
+      } catch (err) {
+        weatherContentEl.innerHTML = `
+          <div class="error-msg">
+            無法取得板橋區天氣資料（${err.message}），請檢查網路後點選「重新整理」。
+          </div>
+        `;
+      }
+    }
+
+    refreshWeatherBtn.addEventListener("click", fetchBanqiaoWeather);
+    fetchBanqiaoWeather();
+
+    // =========================================================
+    // 3. 番茄鐘（時間可調，音樂可以停止）
+    // =========================================================
+    const focusModeBtn = document.getElementById("focusModeBtn");
+    const breakModeBtn = document.getElementById("breakModeBtn");
+    const timerDisplay = document.getElementById("timerDisplay");
+    const timerProgress = document.getElementById("timerProgress");
+    const focusMinutesInput = document.getElementById("focusMinutesInput");
+    const breakMinutesInput = document.getElementById("breakMinutesInput");
+    const startPauseBtn = document.getElementById("startPauseBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const stopMusicBtn = document.getElementById("stopMusicBtn");
+    const testMusicBtn = document.getElementById("testMusicBtn");
+    const musicStatus = document.getElementById("musicStatus");
+    const pomoStatusText = document.getElementById("pomoStatusText");
+
+    const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * 88;
+    timerProgress.style.strokeDasharray = `${CIRCLE_CIRCUMFERENCE}`;
+
+    let mode = "focus"; // "focus" | "break"
+    let isRunning = false;
+    let totalSeconds = 25 * 60;
+    let remainingSeconds = totalSeconds;
+    let timerInterval = null;
+
+    // Web Audio API 音樂播放器（無須外部音檔，支援隨時停止）
+    let audioCtx = null;
+    let musicLoopTimer = null;
+    let isMusicPlaying = false;
+    let activeOscillators = [];
+
+    function playMelodyPhrase() {
+      if (!audioCtx || !isMusicPlaying) return;
+      // 柔和的五聲音階旋律 (C5, E5, G5, A5, G5, E5)
+      const notes = [523.25, 659.25, 783.99, 880.0, 783.99, 659.25];
+      const now = audioCtx.currentTime;
+
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + i * 0.28);
+
+        gain.gain.setValueAtTime(0.001, now + i * 0.28);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.28 + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.28 + 0.26);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.28);
+        osc.stop(now + i * 0.28 + 0.27);
+        activeOscillators.push(osc);
+      });
+    }
+
+    function startMusic() {
+      if (isMusicPlaying) return;
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+
+      isMusicPlaying = true;
+      stopMusicBtn.disabled = false;
+      musicStatus.textContent = "🎵 提示音樂播放中...";
+      musicStatus.classList.add("playing");
+
+      playMelodyPhrase();
+      musicLoopTimer = setInterval(playMelodyPhrase, 2200);
+    }
+
+    function stopMusic() {
+      isMusicPlaying = false;
+      if (musicLoopTimer) {
+        clearInterval(musicLoopTimer);
+        musicLoopTimer = null;
+      }
+      activeOscillators.forEach(osc => {
+        try {
+          osc.stop();
+          osc.disconnect();
+        } catch (_) {}
+      });
+      activeOscillators = [];
+
+      stopMusicBtn.disabled = true;
+      musicStatus.textContent = "提示音樂：已停止";
+      musicStatus.classList.remove("playing");
+    }
+
+    function getConfiguredSeconds(targetMode) {
+      const raw = targetMode === "focus"
+        ? parseInt(focusMinutesInput.value, 10)
+        : parseInt(breakMinutesInput.value, 10);
+      const mins = Number.isFinite(raw) && raw >= 1 ? Math.min(raw, 120) : (targetMode === "focus" ? 25 : 5);
+      return mins * 60;
+    }
+
+    function renderTimer() {
+      const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, "0");
+      const secs = String(remainingSeconds % 60).padStart(2, "0");
+      timerDisplay.textContent = `${mins}:${secs}`;
+
+      const ratio = totalSeconds > 0 ? remainingSeconds / totalSeconds : 0;
+      const offset = CIRCLE_CIRCUMFERENCE * (1 - ratio);
+      timerProgress.style.strokeDashoffset = `${offset}`;
+      timerProgress.style.stroke = mode === "focus" ? "var(--accent-focus)" : "var(--accent-break)";
+    }
+
+    function switchMode(newMode) {
+      pauseTimer();
+      mode = newMode;
+      focusModeBtn.className = `mode-btn ${mode === "focus" ? "active-focus" : ""}`;
+      breakModeBtn.className = `mode-btn ${mode === "break" ? "active-break" : ""}`;
+      startPauseBtn.className = `btn btn-primary ${mode === "break" ? "break-mode" : ""}`;
+
+      totalSeconds = getConfiguredSeconds(mode);
+      remainingSeconds = totalSeconds;
+      pomoStatusText.textContent = mode === "focus" ? "專注準備中" : "休息準備中";
+      renderTimer();
+    }
+
+    function pauseTimer() {
+      isRunning = false;
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      startPauseBtn.textContent = "開始";
+    }
+
+    function startTimer() {
+      if (isRunning) return;
+      if (remainingSeconds <= 0) {
+        totalSeconds = getConfiguredSeconds(mode);
+        remainingSeconds = totalSeconds;
+      }
+      isRunning = true;
+      startPauseBtn.textContent = "暫停";
+      pomoStatusText.textContent = mode === "focus" ? "專注計時中..." : "休息計時中...";
+
+      timerInterval = setInterval(() => {
+        remainingSeconds -= 1;
+        renderTimer();
+        if (remainingSeconds <= 0) {
+          pauseTimer();
+          pomoStatusText.textContent = mode === "focus" ? "專注完成！" : "休息結束！";
+          startMusic();
+        }
+      }, 1000);
+    }
+
+    startPauseBtn.addEventListener("click", () => {
+      if (isRunning) {
+        pauseTimer();
+        pomoStatusText.textContent = "已暫停";
+      } else {
+        startTimer();
+      }
+    });
+
+    resetBtn.addEventListener("click", () => {
+      pauseTimer();
+      totalSeconds = getConfiguredSeconds(mode);
+      remainingSeconds = totalSeconds;
+      pomoStatusText.textContent = "已重置";
+      renderTimer();
+    });
+
+    focusModeBtn.addEventListener("click", () => switchMode("focus"));
+    breakModeBtn.addEventListener("click", () => switchMode("break"));
+
+    [focusMinutesInput, breakMinutesInput].forEach(input => {
+      input.addEventListener("change", () => {
+        if (!isRunning) {
+          totalSeconds = getConfiguredSeconds(mode);
+          remainingSeconds = totalSeconds;
+          renderTimer();
+        }
+      });
+    });
+
+    stopMusicBtn.addEventListener("click", stopMusic);
+    testMusicBtn.addEventListener("click", () => {
+      if (isMusicPlaying) {
+        stopMusic();
+      } else {
+        startMusic();
+      }
+    });
+
+    renderTimer();
+  </script>
+</body>
+</html>
